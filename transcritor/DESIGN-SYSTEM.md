@@ -106,3 +106,7 @@ A compressão de vídeo foi removida. O sistema abre numa grade de cartões de f
 | Organizar e otimizar PDF | Juntar, dividir, extrair páginas, girar, comprimir (até 300 MB) |
 | Imagens | Converter, comprimir e redimensionar |
 | Áudio e vídeo | Converter áudio (MP3 e WAV em ZIP, ou MP4 só de áudio), converter ou cortar vídeo para MP4 |
+
+## Organizador visual de páginas
+
+Juntar, Dividir e Organizar páginas usam o mesmo organizador: miniaturas de todas as páginas em grade, cada uma com o número, o nome do arquivo (com cor por arquivo) e botões para mover (◀ ▶), girar (↻) e apagar (✕). Também dá para arrastar uma página para a posição desejada no computador. Em Dividir há a tesoura ✂ em cada página para marcar onde cortar, com atalhos "Cortar a cada página" e "A cada N páginas". O resultado sai em um PDF, ou em um ZIP com os trechos. As páginas são copiadas sem recompressão. A ferramenta "Girar páginas" foi incorporada ao organizador.

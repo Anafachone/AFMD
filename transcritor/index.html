@@ -66,6 +66,22 @@ main{min-width:0;padding:44px 44px 90px;padding-right:max(44px,env(safe-area-ins
 .tcard .ic svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .tcard b{font:400 17px/1.25 var(--font-serif);display:block}
 .tcard span{font-size:13px;color:var(--muted);line-height:1.45}
+/* organizador de páginas */
+.otools{align-items:end}
+.otools button{min-height:40px;padding:6px 14px;font-size:13px}
+.ogrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
+.otile{position:relative;display:grid;gap:6px;justify-items:center;padding:8px;background:var(--lav-100);border:1px solid var(--field);border-radius:14px;cursor:grab;user-select:none;-webkit-user-select:none}
+.otile.dragging{opacity:.35}
+.otile.over{outline:2px dashed var(--lav-600);outline-offset:2px}
+.otile.cut::after{content:"";position:absolute;top:-4px;bottom:-4px;right:-10px;border-right:3px dashed var(--gold-ink)}
+.othumb{position:relative;width:100%;aspect-ratio:3/4;display:grid;place-items:center;overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:8px}
+.othumb img{display:block;transition:transform .2s;pointer-events:none}
+.othumb .ph{font-size:12px;color:var(--muted)}
+.onum{position:absolute;top:6px;left:6px;z-index:1;background:var(--accent);color:#fff;border-radius:999px;min-width:24px;height:24px;display:grid;place-items:center;font-size:12px;font-weight:600;padding:0 6px}
+.otag{font-size:11px;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-left:3px solid var(--tagc,var(--accent));padding-left:6px}
+.oact{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+.oact button{min-height:34px;min-width:34px;padding:2px 8px;font-size:15px;line-height:1;border-radius:8px}
+.oact button.cutb[aria-pressed="true"]{background:var(--gold);border-color:var(--gold-ink);color:#fff}
 /* ferramentas da categoria */
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{border:1px solid var(--field);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 16px;min-height:40px;font-size:13.5px;font-weight:600;cursor:pointer}
@@ -149,6 +165,8 @@ video{width:100%;max-height:340px;border-radius:14px;background:#000;border:1px 
   video{border-radius:20px}
   .flist li{border-radius:14px}
   .tcard{border-radius:24px;padding:20px}
+  .otile{border-radius:20px}
+  .ogrid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .tcard .ic{border-radius:16px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -252,6 +270,49 @@ video{width:100%;max-height:340px;border-radius:14px;background:#000;border:1px 
         <div class="stat hi"><span>Convertido</span><b id="cAfter">-</b></div>
       </div>
       <div class="row"><button class="primary" id="csave" hidden>Salvar arquivo convertido</button><span class="msg" id="csmsg" role="status"></span></div>
+    </section>
+  </div>
+
+
+  <div id="orgPanel" class="panel" hidden>
+    <section class="card" aria-labelledby="oTitle">
+      <div class="cardhead"><span class="lab">Passo 1</span><h2 id="oTitle">Escolher os PDFs</h2></div>
+      <div class="drop" id="odrop" tabindex="0" role="button" aria-label="Escolher arquivos PDF">
+        <strong>Solte os PDFs aqui ou clique para escolher</strong>
+        <span id="oHint">pdf</span>
+      </div>
+      <input id="ofile" type="file" accept="application/pdf,.pdf" multiple hidden>
+      <ul class="flist" id="ofiles"></ul>
+      <div class="msg err" id="oerr" role="alert"></div>
+    </section>
+
+    <section class="card" aria-labelledby="oT2" id="oWork" hidden>
+      <div class="cardhead"><span class="lab">Passo 2</span><h2 id="oT2">Organizar as páginas</h2></div>
+      <div class="row otools">
+        <button type="button" id="oAdd">+ Adicionar PDFs</button>
+        <button type="button" id="oRotAll">↻ Girar todas</button>
+        <button type="button" id="oRev">⇅ Inverter ordem</button>
+      </div>
+      <div class="row otools" id="oSplitBar" hidden>
+        <button type="button" id="oEach">Cortar a cada página</button>
+        <label class="sel" for="oN" style="max-width:150px">A cada quantas páginas
+          <input id="oN" type="number" min="1" step="1" value="2">
+        </label>
+        <button type="button" id="oEveryN">Aplicar</button>
+        <button type="button" id="oClear">Limpar cortes</button>
+      </div>
+      <div class="plan" id="oInfo" aria-live="polite"></div>
+      <div class="ogrid" id="ogrid"></div>
+      <p class="msg" id="oHelp"></p>
+      <div class="row"><button class="primary" id="ogo">Criar PDF</button></div>
+      <progress id="obar" max="1" value="0" hidden></progress>
+      <div class="msg" id="ostatus" role="status"></div>
+      <div class="result" id="ores" hidden>
+        <div class="stat"><span>Resultado</span><b id="oAfter">-</b></div>
+        <div class="stat hi"><span>Páginas</span><b id="oPages">-</b></div>
+      </div>
+      <div class="msg" id="owarn"></div>
+      <div class="row"><button class="primary" id="osave" hidden>Salvar resultado</button><span class="msg" id="osmsg" role="status"></span></div>
     </section>
   </div>
 
@@ -835,10 +896,10 @@ const DEFS=[
   {id:'p2w',cat:'doc',name:'PDF para Word',desc:'Extraia o texto de um PDF para um arquivo .docx editável.',icon:'swap',kind:'conv',dir:'p2w'},
   {id:'img2pdf',cat:'doc',name:'Imagens para PDF',desc:'Junte fotos JPG, PNG ou WebP em um único PDF.',icon:'img',kind:'gen'},
   {id:'pdf2img',cat:'doc',name:'PDF para imagens',desc:'Transforme cada página de um PDF em PNG ou JPG.',icon:'pdf',kind:'gen'},
-  {id:'pdf_merge',cat:'pdf',name:'Juntar PDFs',desc:'Una vários PDFs em um só, sem recomprimir as páginas.',icon:'merge',kind:'gen'},
-  {id:'pdf_split',cat:'pdf',name:'Dividir PDF',desc:'Separe um PDF em vários arquivos, por página ou por grupos.',icon:'split',kind:'gen'},
-  {id:'pdf_extract',cat:'pdf',name:'Extrair páginas',desc:'Escolha só as páginas que você quer em um novo PDF.',icon:'extract',kind:'gen'},
-  {id:'pdf_rotate',cat:'pdf',name:'Girar páginas',desc:'Gire todas ou algumas páginas do PDF.',icon:'rotate',kind:'gen'},
+  {id:'pdf_merge',cat:'pdf',name:'Juntar PDFs',desc:'Una vários PDFs em um só e organize as páginas na ordem que quiser, com miniaturas.',icon:'merge',kind:'org',mode:'merge'},
+  {id:'pdf_split',cat:'pdf',name:'Dividir PDF',desc:'Veja as páginas e marque onde cortar. Cada trecho vira um arquivo.',icon:'split',kind:'org',mode:'split'},
+  {id:'pdf_organize',cat:'pdf',name:'Organizar páginas',desc:'Reordene, gire e apague páginas vendo as miniaturas.',icon:'rotate',kind:'org',mode:'organize'},
+  {id:'pdf_extract',cat:'pdf',name:'Extrair páginas',desc:'Digite as páginas que você quer em um novo PDF, ótimo para PDFs grandes.',icon:'extract',kind:'gen'},
   {id:'pdf_compress',cat:'pdf',name:'Comprimir PDF',desc:'Reduza o PDF para até 300 MB, direto no navegador.',icon:'compress',kind:'pdfc'},
   {id:'img_conv',cat:'img',name:'Converter, comprimir e redimensionar',desc:'Troque o formato entre JPG, PNG e WebP, comprima e redimensione fotos.',icon:'img',kind:'gen'},
   {id:'aud_conv',cat:'av',name:'Converter áudio',desc:'Extraia o áudio de um vídeo ou converta para MP3, WAV ou MP4 só de áudio.',icon:'audio',kind:'gen'},
@@ -848,7 +909,7 @@ let cat='all',curTool='';
 function setActiveNav(c){Object.keys(CAT_NAMES).forEach(k=>$('nav_'+k).setAttribute('aria-pressed',String(k===c)))}
 function showHome(c){
   cat=c;curTool='';setActiveNav(c);
-  ['pdfPanel','convPanel','genPanel'].forEach(p=>$(p).hidden=true);
+  ['pdfPanel','convPanel','genPanel','orgPanel'].forEach(p=>$(p).hidden=true);
   $('backRow').hidden=true;$('homeView').hidden=false;
   document.querySelector('.badge').hidden=true;
   $('heroCat').textContent='Ferramentas';
@@ -863,10 +924,12 @@ function showHome(c){
 function openTool(id){
   const d=DEFS.find(x=>x.id===id);cat=d.cat;setActiveNav(d.cat);
   $('homeView').hidden=true;$('backRow').hidden=false;
-  ['pdfPanel','convPanel','genPanel'].forEach(p=>$(p).hidden=true);
+  ['pdfPanel','convPanel','genPanel','orgPanel'].forEach(p=>$(p).hidden=true);
   $('heroCat').textContent=CAT_NAMES[d.cat];$('heroH').textContent=d.name;$('heroP').textContent=d.desc;
   document.querySelector('.badge').hidden=d.kind!=='pdfc';
-  if(d.kind==='pdfc'){curTool='pdf_compress';$('pdfPanel').hidden=false;$('badgeN').textContent=+$('ptarget').value||300}
+  $('orgPanel').hidden=true;
+  if(d.kind==='org'){curTool=d.id;$('orgPanel').hidden=false;orgInit(d.mode)}
+  else if(d.kind==='pdfc'){curTool='pdf_compress';$('pdfPanel').hidden=false;$('badgeN').textContent=+$('ptarget').value||300}
   else if(d.kind==='conv'){curTool='doc_conv';$('convPanel').hidden=false;$('cdir').value=d.dir;$('cdir').parentElement.hidden=true;$('cdir').onchange()}
   else{curTool=d.id;$('genPanel').hidden=false;renderTool(d.id)}
   window.scrollTo({top:0});
@@ -1028,27 +1091,6 @@ const TOOLS={
       const names={};out.forEach(x=>{if(names[x.name]){x.name=x.name.replace(/(\.\w+)$/,'-'+(++names[x.name])+'$1')}else names[x.name]=1});
       return {blob:await zipOf(out),name:'imagens.zip'};
     }},
-  pdf_merge:{title:'Juntar PDFs',hint:'escolha 2 ou mais PDFs, na ordem em que devem ficar',accept:'application/pdf,.pdf',multiple:true,min:2,opts:[],
-    note:'As páginas são copiadas sem recompressão. A ordem é a da lista. '+pdfNote,
-    async run(files,o,ui){
-      const out=await PDFLib.PDFDocument.create();
-      for(let i=0;i<files.length;i++){ui.prog(i/files.length,'Juntando '+(i+1)+' de '+files.length+'...');
-        const src=await loadPdf(files[i]);(await out.copyPages(src,src.getPageIndices())).forEach(p=>out.addPage(p))}
-      return {blob:new Blob([await out.save({useObjectStreams:true})],{type:'application/pdf'}),name:'pdfs-unidos.pdf'};
-    }},
-  pdf_split:{title:'Dividir PDF',hint:'um PDF',accept:'application/pdf,.pdf',multiple:false,
-    opts:[SEL('mode','Dividir em',[['each','Uma página por arquivo'],['groups','Grupos de páginas']],'each'),TXT('groups','Grupos (separe com ponto e vírgula)','Ex: 1-3; 4-6; 7-','')],
-    note:'Em "Grupos de páginas", cada grupo vira um arquivo (ex: 1-3; 4-6; 7-). O resultado vem em um ZIP. '+pdfNote,
-    async run(files,o,ui){
-      const f=files[0],src=await loadPdf(f),total=src.getPageCount();
-      const groups=o.mode==='each'?src.getPageIndices().map(i=>[i]):String(o.groups).split(';').map(x=>x.trim()).filter(Boolean).map(g=>parseRanges(g,total));
-      if(!groups.length)throw new Error('Informe os grupos de páginas, por exemplo 1-3; 4-6.');
-      const out=[],pad=String(groups.length).length;
-      for(let i=0;i<groups.length;i++){ui.prog(i/groups.length,'Criando arquivo '+(i+1)+' de '+groups.length+'...');
-        const d=await PDFLib.PDFDocument.create();(await d.copyPages(src,groups[i])).forEach(p=>d.addPage(p));
-        out.push({name:baseName(f)+'-parte-'+String(i+1).padStart(pad,'0')+'.pdf',blob:new Blob([await d.save({useObjectStreams:true})],{type:'application/pdf'})})}
-      return {blob:await zipOf(out),name:baseName(f)+'-dividido.zip'};
-    }},
   pdf_extract:{title:'Extrair páginas',hint:'um PDF',accept:'application/pdf,.pdf',multiple:false,
     opts:[TXT('pages','Páginas a extrair','Ex: 1-3,5,8-','')],
     note:'Use vírgulas e traços (1-3,5,8-). As páginas saem na ordem em que você escrever. '+pdfNote,
@@ -1056,15 +1098,6 @@ const TOOLS={
       const f=files[0],src=await loadPdf(f),idx=parseRanges(o.pages,src.getPageCount());
       const d=await PDFLib.PDFDocument.create();(await d.copyPages(src,idx)).forEach(p=>d.addPage(p));
       return {blob:new Blob([await d.save({useObjectStreams:true})],{type:'application/pdf'}),name:baseName(f)+'-extraido.pdf'};
-    }},
-  pdf_rotate:{title:'Girar páginas',hint:'um PDF',accept:'application/pdf,.pdf',multiple:false,
-    opts:[SEL('angle','Girar',[['90','90° para a direita'],['180','180°'],['270','90° para a esquerda']],'90'),TXT('pages','Páginas (vazio = todas)','Ex: 2,4-6','')],
-    note:'O PDF original é mantido, só a rotação das páginas muda. '+pdfNote,
-    async run(files,o,ui){
-      const f=files[0],doc=await loadPdf(f),total=doc.getPageCount();
-      const idx=String(o.pages).trim()?parseRanges(o.pages,total):doc.getPageIndices();
-      idx.forEach(i=>{const pg=doc.getPage(i);pg.setRotation(PDFLib.degrees((pg.getRotation().angle+ +o.angle)%360))});
-      return {blob:new Blob([await doc.save({useObjectStreams:true})],{type:'application/pdf'}),name:baseName(f)+'-girado.pdf'};
     }}
 };
 
@@ -1128,5 +1161,152 @@ $('gsave').onclick=async()=>{
   try{await d.save({filename:gName,data:gOut});$('gsmsg').textContent=''}
   catch(e){if(e&&e.code!=='declined'){$('gsmsg').textContent='Não foi possível salvar. Tente de novo.';$('gsmsg').className='msg err'}}
 };
+
+/* ---------- organizador visual de páginas (juntar, dividir, organizar) ---------- */
+const OCOL=['#5a70c2','#b49a68','#2d7a57','#a8383f','#7d5fb0','#2f8aa0'];
+const O={mode:'merge',files:[],pages:[],uid:0,obs:null,drag:-1,busy:false,out:null,name:''};
+const OMODES={
+  merge:{title:'Juntar PDFs',hint:'escolha 2 ou mais PDFs',go:'Juntar e criar PDF',help:'Arraste as páginas para mudar a ordem, ou use as setas. Use o ✕ para tirar uma página.'},
+  organize:{title:'Organizar páginas',hint:'escolha um PDF',go:'Criar PDF organizado',help:'Arraste as páginas para mudar a ordem, ou use as setas. Gire com ↻ e apague com ✕.'},
+  split:{title:'Dividir PDF',hint:'escolha um PDF',go:'Dividir e criar ZIP',help:'Clique na tesoura ✂ de uma página para cortar depois dela. Cada trecho vira um arquivo no ZIP.'}
+};
+function orgInit(mode){
+  O.mode=mode;O.files.forEach(f=>f.doc&&f.doc.destroy&&f.doc.destroy());O.files=[];O.pages=[];O.out=null;
+  const M=OMODES[mode];
+  $('oTitle').textContent='Escolher '+(mode==='merge'?'os PDFs':'o PDF');$('oHint').textContent=M.hint;
+  $('oWork').hidden=true;$('oerr').textContent='';$('ofiles').innerHTML='';$('ogrid').innerHTML='';
+  $('oSplitBar').hidden=mode!=='split';$('oRev').hidden=mode==='split'&&false;
+  $('ogo').textContent=M.go;$('oHelp').textContent=M.help;$('ores').hidden=true;$('osave').hidden=true;$('ostatus').textContent='';$('obar').hidden=true;$('owarn').textContent='';
+}
+async function orgAddFiles(list){
+  $('oerr').textContent='';
+  if(!window.pdfjsLib||!window.PDFLib){$('oerr').textContent='As ferramentas de PDF não carregaram. Recarregue a página.';return}
+  let arr=[...list];
+  if(O.mode!=='merge'&&!O.files.length)arr=arr.slice(0,1);
+  for(const f of arr){
+    if(!(/\.pdf$/i.test(f.name)||f.type==='application/pdf')){$('oerr').textContent='"'+f.name+'" não é um PDF.';continue}
+    try{
+      const doc=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;
+      const fi=O.files.length;O.files.push({file:f,doc,color:OCOL[fi%OCOL.length]});
+      for(let n=1;n<=doc.numPages;n++)O.pages.push({uid:++O.uid,f:fi,n,rot:0,cut:false,thumb:null});
+    }catch(e){$('oerr').textContent=(e&&e.name==='PasswordException')?'O PDF "'+f.name+'" tem senha. Remova a senha e tente de novo.':'Não foi possível abrir "'+f.name+'". Ele pode estar danificado.'}
+  }
+  O.out=null;$('ores').hidden=true;$('osave').hidden=true;$('ostatus').textContent='';
+  orgRender();
+}
+function orgFilesList(){
+  const ul=$('ofiles');ul.innerHTML='';
+  O.files.forEach((f,i)=>{if(!f)return;const li=document.createElement('li');const sp=document.createElement('span');sp.style.borderLeft='4px solid '+f.color;sp.style.paddingLeft='8px';sp.textContent=f.file.name+' ('+fmtMB(f.file.size)+', '+f.doc.numPages+' pág.)';
+    const b=document.createElement('button');b.type='button';b.textContent='Remover';b.onclick=()=>{O.pages=O.pages.filter(p=>p.f!==i);f.doc.destroy&&f.doc.destroy();O.files[i]=null;O.out=null;orgRender()};li.append(sp,b);ul.append(li)});
+}
+function orgInfo(){
+  const n=O.pages.length,nf=O.files.filter(Boolean).length;
+  let t=n+(n===1?' página':' páginas')+' de '+nf+(nf===1?' arquivo':' arquivos')+'.';
+  if(O.mode==='split'){const parts=orgGroups().length;t+=' Vai gerar '+parts+(parts===1?' arquivo.':' arquivos.')}
+  $('oInfo').textContent=t;
+}
+function orgGroups(){const g=[];let cur=[];O.pages.forEach((p,i)=>{cur.push(p);if(p.cut&&i<O.pages.length-1){g.push(cur);cur=[]}});if(cur.length)g.push(cur);return g}
+function applyRot(el,p){
+  const img=el.querySelector('img');if(!img||!p.tw)return;
+  const box=el.getBoundingClientRect(),bw=box.width||150,bh=box.height||200;
+  /* ao girar 90 ou 270, a miniatura é reduzida para caber na caixa */
+  const fit=p.rot%180?Math.min(bw/p.th,bh/p.tw,1):1;
+  img.style.transform='rotate('+p.rot+'deg) scale('+fit+')';
+}
+function orgRender(){
+  orgFilesList();
+  $('oWork').hidden=!O.pages.length;orgInfo();
+  const g=$('ogrid');g.innerHTML='';
+  if(O.obs)O.obs.disconnect();
+  O.obs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){O.obs.unobserve(e.target);orgThumb(e.target)}}),{rootMargin:'300px'});
+  O.pages.forEach((p,i)=>{
+    const t=document.createElement('div');t.className='otile'+(p.cut&&i<O.pages.length-1?' cut':'');t.draggable=true;t.dataset.uid=p.uid;
+    const th=document.createElement('div');th.className='othumb';
+    const num=document.createElement('span');num.className='onum';num.textContent=i+1;th.append(num);
+    if(p.thumb){const im=document.createElement('img');im.src=p.thumb;im.alt='Página '+(i+1);th.append(im)}
+    else{const ph=document.createElement('span');ph.className='ph';ph.textContent='...';th.append(ph);O.obs.observe(t)}
+    const tag=document.createElement('div');tag.className='otag';tag.style.setProperty('--tagc',O.files[p.f].color);tag.textContent=O.files[p.f].file.name+' · pág. '+p.n;
+    const act=document.createElement('div');act.className='oact';
+    const mk=(txt,title,fn,cls)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.title=title;b.setAttribute('aria-label',title);if(cls)b.className=cls;b.onclick=e=>{e.stopPropagation();fn()};return b};
+    act.append(mk('◀','Mover para antes',()=>orgMove(i,i-1)),mk('▶','Mover para depois',()=>orgMove(i,i+1)),
+      mk('↻','Girar',()=>{p.rot=(p.rot+90)%360;applyRot(th,p)}),mk('✕','Apagar página',()=>{O.pages.splice(i,1);O.out=null;orgRender()}));
+    if(O.mode==='split'){const c=mk('✂','Cortar depois desta página',()=>{p.cut=!p.cut;orgRender()},'cutb');c.setAttribute('aria-pressed',String(!!p.cut));act.append(c)}
+    t.append(th,tag,act);
+    t.addEventListener('dragstart',e=>{O.drag=i;t.classList.add('dragging');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',String(i))}catch(_){}});
+    t.addEventListener('dragend',()=>{O.drag=-1;t.classList.remove('dragging');g.querySelectorAll('.over').forEach(x=>x.classList.remove('over'))});
+    t.addEventListener('dragover',e=>{e.preventDefault();t.classList.add('over')});
+    t.addEventListener('dragleave',()=>t.classList.remove('over'));
+    t.addEventListener('drop',e=>{e.preventDefault();t.classList.remove('over');if(O.drag>=0&&O.drag!==i)orgMove(O.drag,i)});
+    g.append(t);
+    if(p.thumb)requestAnimationFrame(()=>applyRot(th,p));
+  });
+}
+function orgMove(a,b){if(b<0||b>=O.pages.length||a===b)return;const [x]=O.pages.splice(a,1);O.pages.splice(b,0,x);O.out=null;orgRender()}
+async function orgThumb(tile){
+  const p=O.pages.find(x=>String(x.uid)===tile.dataset.uid);if(!p||p.thumb)return;
+  const f=O.files[p.f];if(!f)return;
+  try{
+    const pg=await f.doc.getPage(p.n),v0=pg.getViewport({scale:1}),sc=Math.min(150/v0.width,200/v0.height),vp=pg.getViewport({scale:sc*1.6});
+    const cv=document.createElement('canvas');cv.width=Math.ceil(vp.width);cv.height=Math.ceil(vp.height);const ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);
+    await pg.render({canvasContext:ctx,viewport:vp}).promise;
+    p.thumb=cv.toDataURL('image/jpeg',.7);p.tw=Math.ceil(v0.width*sc);p.th=Math.ceil(v0.height*sc);pg.cleanup();
+    const th=tile.querySelector('.othumb'),ph=th.querySelector('.ph');if(ph)ph.remove();
+    const im=document.createElement('img');im.src=p.thumb;im.style.width=p.tw+'px';im.style.height=p.th+'px';th.append(im);applyRot(th,p);
+  }catch(_){}
+}
+$('odrop').onclick=()=>$('ofile').click();
+$('odrop').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('ofile').click()}};
+['dragover','dragenter'].forEach(ev=>$('odrop').addEventListener(ev,e=>{e.preventDefault();$('odrop').classList.add('over')}));
+['dragleave','drop'].forEach(ev=>$('odrop').addEventListener(ev,e=>{e.preventDefault();$('odrop').classList.remove('over')}));
+$('odrop').addEventListener('drop',e=>{if(e.dataTransfer.files.length)orgAddFiles(e.dataTransfer.files)});
+$('ofile').onchange=e=>{if(e.target.files.length)orgAddFiles(e.target.files);e.target.value=''};
+$('oAdd').onclick=()=>$('ofile').click();
+$('oRotAll').onclick=()=>{O.pages.forEach(p=>p.rot=(p.rot+90)%360);document.querySelectorAll('.otile').forEach(t=>{const p=O.pages.find(x=>String(x.uid)===t.dataset.uid);if(p)applyRot(t.querySelector('.othumb'),p)})};
+$('oRev').onclick=()=>{O.pages.reverse();O.out=null;orgRender()};
+$('oEach').onclick=()=>{O.pages.forEach(p=>p.cut=true);orgRender()};
+$('oEveryN').onclick=()=>{const n=Math.max(1,+$('oN').value||1);O.pages.forEach((p,i)=>p.cut=(i+1)%n===0);orgRender()};
+$('oClear').onclick=()=>{O.pages.forEach(p=>p.cut=false);orgRender()};
+async function orgBuild(pages,ui){
+  const out=await PDFLib.PDFDocument.create(),cache={};
+  for(let i=0;i<pages.length;i++){
+    const p=pages[i];ui&&ui(i/pages.length);
+    const src=cache[p.f]||(cache[p.f]=await loadPdf(O.files[p.f].file));
+    const [cp]=await out.copyPages(src,[p.n-1]);cp.setRotation(PDFLib.degrees((cp.getRotation().angle+p.rot)%360));out.addPage(cp);
+    if(i%20===0)await new Promise(r=>setTimeout(r));
+  }
+  return await out.save({useObjectStreams:true});
+}
+$('ogo').onclick=async()=>{
+  if(O.busy||!O.pages.length)return;
+  if(O.mode==='merge'&&O.files.filter(Boolean).length<2){$('oerr').textContent='Escolha pelo menos 2 PDFs para juntar. Use "+ Adicionar PDFs".';return}
+  O.busy=true;$('ogo').disabled=true;$('oerr').textContent='';$('ores').hidden=true;$('osave').hidden=true;$('ostatus').className='msg';$('obar').hidden=false;$('obar').value=0;
+  const first=O.files.find(Boolean).file;
+  try{
+    if(O.mode==='split'){
+      const groups=orgGroups(),pad=String(groups.length).length,parts=[];
+      for(let gi=0;gi<groups.length;gi++){
+        $('ostatus').textContent='Criando arquivo '+(gi+1)+' de '+groups.length+'...';$('obar').value=gi/groups.length;
+        parts.push({name:baseName(first)+'-parte-'+String(gi+1).padStart(pad,'0')+'.pdf',blob:new Blob([await orgBuild(groups[gi])],{type:'application/pdf'})});
+      }
+      O.out=parts.length===1?parts[0].blob:await zipOf(parts);O.name=parts.length===1?parts[0].name:baseName(first)+'-dividido.zip';
+    }else{
+      $('ostatus').textContent='Montando o PDF...';
+      O.out=new Blob([await orgBuild(O.pages,f=>{$('obar').value=f})],{type:'application/pdf'});
+      O.name=O.mode==='merge'?'pdfs-unidos.pdf':baseName(first)+'-organizado.pdf';
+    }
+    $('obar').value=1;$('oAfter').textContent=fmtMB(O.out.size);$('oPages').textContent=String(O.pages.length);
+    $('ores').hidden=false;$('osave').hidden=false;$('owarn').textContent=pdfNote;
+    $('ostatus').textContent='Pronto! Salve o resultado abaixo.';$('ostatus').className='msg ok';
+    $('osave').scrollIntoView({behavior:'smooth',block:'center'});
+  }catch(e){$('ostatus').textContent=(e&&e.message)||'Não foi possível concluir.';$('ostatus').className='msg err'}
+  O.busy=false;$('ogo').disabled=false;
+};
+$('osave').onclick=async()=>{
+  if(!O.out)return;let d=null;try{d=await claude.use('downloads')}catch(_){}
+  if(!d){$('osmsg').textContent='Salvar direto não está disponível aqui. Abra a página no navegador.';$('osmsg').className='msg err';return}
+  try{await d.save({filename:O.name,data:O.out});$('osmsg').textContent=''}
+  catch(e){if(e&&e.code!=='declined'){$('osmsg').textContent='Não foi possível salvar. Tente de novo.';$('osmsg').className='msg err'}}
+};
+
 showHome('all');
 </script>
