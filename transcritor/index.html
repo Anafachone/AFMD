@@ -6,6 +6,7 @@
 <script src="https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
 <style>
 /* Layout: barra lateral azul-marinho com ouro (identidade AFMD) e área de trabalho em creme; lavanda azulada só para destaques. Libre Baskerville nos títulos, Montserrat no texto. */
 :root{
@@ -52,6 +53,19 @@ main{min-width:0;padding:44px 44px 90px;padding-right:max(44px,env(safe-area-ins
 .badge b{display:block;font:400 28px/1 var(--font-serif);font-variant-numeric:tabular-nums}
 .badge span{display:block;white-space:nowrap;font-size:10px;letter-spacing:.18em;text-transform:uppercase;font-weight:600;color:var(--muted)}
 
+/* grade de ferramentas (estilo iLovePDF) */
+.back{margin-bottom:-6px}
+.back button{min-height:38px;padding:6px 16px;font-size:13px}
+#homeView{display:grid;gap:30px}
+.sec{display:grid;gap:12px}
+.sec h3{margin:0;font:600 11px var(--font-sans);letter-spacing:.18em;text-transform:uppercase;color:var(--gold-ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.tcard{display:grid;grid-template-rows:auto auto 1fr;gap:6px;text-align:left;align-content:start;justify-content:stretch;padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:var(--shadow-card);min-height:156px;font-weight:400;cursor:pointer;transition:transform .15s,box-shadow .15s,border-color .15s}
+.tcard:hover{transform:translateY(-2px);border-color:var(--lav-300);background:var(--card);box-shadow:0 14px 30px -16px rgba(74,95,176,.35)}
+.tcard .ic{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#d3def9,#e6e4fa);color:var(--accent);display:grid;place-items:center;margin-bottom:4px}
+.tcard .ic svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tcard b{font:400 17px/1.25 var(--font-serif);display:block}
+.tcard span{font-size:13px;color:var(--muted);line-height:1.45}
 /* ferramentas da categoria */
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{border:1px solid var(--field);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 16px;min-height:40px;font-size:13.5px;font-weight:600;cursor:pointer}
@@ -134,14 +148,16 @@ video{width:100%;max-height:340px;border-radius:14px;background:#000;border:1px 
   .stat.hi{border-color:var(--lav-300)}
   video{border-radius:20px}
   .flist li{border-radius:14px}
+  .tcard{border-radius:24px;padding:20px}
+  .tcard .ic{border-radius:16px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
 <div class="app">
 <aside class="side">
-  <div class="brand"><b>TRANSFILES</b><i></i><span>Comprima, divida e converta arquivos sem estragar a qualidade.</span></div>
-  <nav class="nav" aria-label="Tipos de arquivo"><button id="tab_vid" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/></svg><span>Vídeo</span></button><button id="tab_aud" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg><span>Áudio</span></button><button id="tab_img" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg><span>Imagens</span></button><button id="tab_pdf" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg><span>PDF</span></button><button id="tab_doc" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><span>Word ⇄ PDF</span></button></nav>
+  <div class="brand"><b>TRANSFILES</b><i></i><span>Converta, junte, divida e comprima arquivos sem estragar a qualidade.</span></div>
+  <nav class="nav" aria-label="Categorias"><button id="nav_all" aria-pressed="true" type="button"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg><span>Todas as ferramentas</span></button><button id="nav_doc" aria-pressed="false" type="button"><svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><span>Converter documentos</span></button><button id="nav_pdf" aria-pressed="false" type="button"><svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg><span>Organizar e otimizar PDF</span></button><button id="nav_img" aria-pressed="false" type="button"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg><span>Imagens</span></button><button id="nav_av" aria-pressed="false" type="button"><svg viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg><span>Áudio e vídeo</span></button></nav>
   <div class="side-foot">Tudo acontece no seu navegador. Seus arquivos não são enviados para lugar nenhum.</div>
 </aside>
 <main>
@@ -154,60 +170,8 @@ video{width:100%;max-height:340px;border-radius:14px;background:#000;border:1px 
     <div class="badge" aria-live="polite"><b id="badgeN">180</b><span>MB no máximo</span></div>
   </header>
 
-  <div class="chips" id="chips" role="group" aria-label="Ferramentas"></div>
-  <select id="toolSel" hidden></select>
-
-  <div id="vidPanel" class="panel">
-  <section class="card" aria-labelledby="s1">
-    <div class="cardhead"><span class="lab">Passo 1</span><h2 id="s1">Escolher o vídeo</h2></div>
-    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Escolher vídeo mp4 ou mov">
-      <strong>Solte o vídeo aqui ou clique para escolher</strong>
-      <span>mp4 ou mov, da galeria ou dos arquivos</span>
-    </div>
-    <input id="file" type="file" accept="video/*,.mp4,.mov" hidden>
-    <div class="file" id="info" hidden></div>
-    <div class="msg err" id="err1" role="alert"></div>
-  </section>
-
-  <section class="card" aria-labelledby="s2" id="adj" hidden>
-    <div class="cardhead"><span class="lab">Passo 2</span><h2 id="s2">Ajustar e comprimir</h2></div>
-    <div class="row">
-      <label class="sel" for="target">Tamanho máximo (MB)
-        <input id="target" type="number" min="5" max="1000" step="1" value="180">
-      </label>
-      <label class="sel" for="res">Resolução
-        <select id="res">
-          <option value="auto" selected>Automática</option>
-          <option value="1080">Até 1080p</option>
-          <option value="720">Até 720p</option>
-          <option value="480">Até 480p</option>
-        </select>
-      </label>
-    </div>
-    <div class="row presets" role="group" aria-label="Tamanhos rápidos">
-      <button type="button" data-mb="16">16 MB (WhatsApp)</button>
-      <button type="button" data-mb="50">50 MB</button>
-      <button type="button" data-mb="180">180 MB</button>
-    </div>
-    <div class="plan" id="plan" aria-live="polite"></div>
-    <div class="row"><button class="primary" id="go">Comprimir vídeo</button></div>
-    <p class="msg">A compressão acontece em tempo real: leva a duração do vídeo. Mantenha esta aba aberta e visível até terminar.</p>
-    <progress id="bar" max="1" value="0" hidden></progress>
-    <div class="msg" id="status" role="status"></div>
-  </section>
-
-  <section class="card" aria-labelledby="s3" id="res3" hidden>
-    <div class="cardhead"><span class="lab">Passo 3</span><h2 id="s3">Resultado</h2></div>
-    <div class="result">
-      <div class="stat"><span>Original</span><b id="mbBefore">-</b></div>
-      <div class="stat"><span>Comprimido</span><b id="mbAfter">-</b></div>
-      <div class="stat hi"><span>Economia</span><b id="mbSaved">-</b></div>
-    </div>
-    <div class="msg" id="verdict"></div>
-    <video id="preview" controls playsinline></video>
-    <div class="row"><button class="primary" id="save">Salvar vídeo comprimido</button><span class="msg" id="smsg" role="status"></span></div>
-  </section>
-  </div>
+  <div class="back" id="backRow" hidden><button id="backBtn" type="button">← Todas as ferramentas</button></div>
+  <div id="homeView"></div>
 
   <div id="pdfPanel" class="panel" hidden>
     <section class="card" aria-labelledby="p1">
@@ -261,7 +225,7 @@ video{width:100%;max-height:340px;border-radius:14px;background:#000;border:1px 
 
   <div id="convPanel" class="panel" hidden>
     <section class="card" aria-labelledby="c1">
-      <div class="cardhead"><span class="lab">Passo 1</span><h2 id="c1">Escolher a conversão</h2></div>
+      <div class="cardhead"><span class="lab">Passo 1</span><h2 id="c1">Escolher o arquivo</h2></div>
       <label class="sel" for="cdir">Converter
         <select id="cdir">
           <option value="w2p" selected>Word (.docx) para PDF</option>
@@ -325,58 +289,7 @@ const $=id=>document.getElementById(id);
 const MB=1048576;
 const fmtMB=b=>(b/MB).toFixed(b<10*MB?2:1)+' MB';
 const fmtT=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s%60).padStart(2,'0')};
-let file=null,dur=0,vw=0,vh=0,out=null,outName='',busy=false,previewUrl=null;
-
-/* escolher arquivo */
-$('drop').onclick=()=>$('file').click();
-$('drop').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('file').click()}};
-['dragover','dragenter'].forEach(ev=>$('drop').addEventListener(ev,e=>{e.preventDefault();$('drop').classList.add('over')}));
-['dragleave','drop'].forEach(ev=>$('drop').addEventListener(ev,e=>{e.preventDefault();$('drop').classList.remove('over')}));
-$('drop').addEventListener('drop',e=>{if(e.dataTransfer.files[0])setFile(e.dataTransfer.files[0])});
-$('file').onchange=e=>{if(e.target.files[0])setFile(e.target.files[0])};
-
-function setFile(f){
-  $('err1').textContent='';
-  const okFile=/\.(mp4|mov|m4v)$/i.test(f.name)||(f.type&&f.type.startsWith('video/'));
-  if(!okFile){$('err1').textContent='Formato não aceito. Use um vídeo mp4 ou mov.';return}
-  $('err1').textContent='Lendo o vídeo...';
-  const v=document.createElement('video');v.preload='metadata';v.muted=true;v.playsInline=true;v.src=URL.createObjectURL(f);
-  const slow=setTimeout(()=>{if(file!==f)$('err1').textContent='Está demorando para ler o vídeo. Se nada acontecer, o celular pode não conseguir abrir esse formato. Tente um vídeo mp4 comum.'},8000);
-  v.onloadedmetadata=()=>{clearTimeout(slow);$('err1').textContent='';
-    file=f;dur=v.duration;vw=v.videoWidth;vh=v.videoHeight;out=null;
-    $('res3').hidden=true;$('status').textContent='';$('bar').hidden=true;
-    $('info').hidden=false;
-    $('info').innerHTML='<span><b></b></span><span>'+fmtMB(f.size)+'</span><span>Duração '+fmtT(dur)+'</span><span>'+vw+'×'+vh+'</span>';
-    $('info').querySelector('b').textContent=f.name;
-    $('adj').hidden=false;plan();
-  };
-  v.onerror=()=>{clearTimeout(slow);$('err1').textContent='Este navegador não conseguiu abrir o vídeo. Vídeos gravados em HEVC podem não abrir. Tente no Chrome, ou envie um mp4 comum.'};
-}
-
-/* plano: bitrate de vídeo para caber no tamanho máximo */
 const AUDIO_BPS=96000;
-function calc(){
-  const target=Math.max(5,+$('target').value||180);
-  const budget=target*MB*0.90*8;               /* 10% de margem para o container */
-  const total=budget/dur;
-  const video=Math.max(150000,total-AUDIO_BPS);
-  let h=Math.min(vh,1080);const sel=$('res').value;
-  if(sel==='auto'){ /* resolução proporcional ao bitrate disponível */
-    const cap=video>4e6?1080:video>2e6?720:video>8e5?480:360;h=Math.min(vh,cap);
-  }else h=Math.min(vh,+sel);
-  const w=Math.round(h*(vw/vh)/2)*2;
-  return {target,video,h:Math.round(h/2)*2,w};
-}
-function plan(){
-  if(!file)return;
-  const p=calc();$('badgeN').textContent=p.target;
-  document.querySelectorAll('[data-mb]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.mb===p.target)));
-  const already=file.size<p.target*MB;
-  $('plan').innerHTML=(already?'O vídeo original já tem menos de '+p.target+' MB. Você pode comprimir mesmo assim.<br>':'')+
-    'Saída em <b>'+p.w+'×'+p.h+'</b> com cerca de <b>'+(p.video/1e6).toFixed(2)+' Mbps</b> de vídeo.'+(p.target<=16&&dur>600?'<br>Vídeo longo para 16 MB: a qualidade da imagem fica bem baixa.':'');
-}
-$('target').oninput=plan;$('res').onchange=plan;
-document.querySelectorAll('[data-mb]').forEach(b=>b.onclick=()=>{$('target').value=b.dataset.mb;plan()});
 
 /* ---------- codificador MP4 (H.264 + AAC), compatível com WhatsApp ---------- */
 const CODECS=()=>window.AFMD_CODECS||{v:'avc1.640028',vm:'avc',a:'mp4a.40.2',am:'aac'};
@@ -442,67 +355,6 @@ async function encodeMp4(file,v,p,prog,range){
   muxer.finalize();
   return new Blob([target.buffer],{type:'video/mp4'});
 }
-
-/* plano B: gravação em tempo real (pode não abrir no WhatsApp) */
-async function recordLegacy(file,p,prog){
-  const v=document.createElement('video');v.src=URL.createObjectURL(file);v.playsInline=true;v.preload='auto';
-  await new Promise((ok,no)=>{v.onloadedmetadata=ok;v.onerror=()=>no(new Error('Arquivo ilegível neste navegador.'))});
-  const ac=new (window.AudioContext||window.webkitAudioContext)();
-  const src=ac.createMediaElementSource(v),dest=ac.createMediaStreamDestination();src.connect(dest);
-  const cv=document.createElement('canvas');cv.width=p.w;cv.height=p.h;const ctx=cv.getContext('2d');
-  const stream=new MediaStream([...cv.captureStream(30).getVideoTracks(),...dest.stream.getAudioTracks()]);
-  const types=['video/mp4;codecs=avc1,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
-  const mime=types.find(t=>MediaRecorder.isTypeSupported(t));
-  if(!mime)throw new Error('Este navegador não grava vídeo comprimido. Use o Chrome ou o Edge.');
-  const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:Math.round(p.video),audioBitsPerSecond:AUDIO_BPS});
-  const chunks=[];rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
-  const stopped=new Promise(r=>rec.onstop=r);
-  let raf;const draw=()=>{ctx.drawImage(v,0,0,cv.width,cv.height);raf=requestAnimationFrame(draw)};
-  await ac.resume();rec.start(1000);await v.play();draw();
-  const tick=setInterval(()=>prog(v.currentTime,v.duration),500);
-  await new Promise(r=>v.onended=r);
-  clearInterval(tick);cancelAnimationFrame(raf);rec.stop();await stopped;ac.close();
-  return {blob:new Blob(chunks,{type:mime.split(';')[0]}),ext:mime.startsWith('video/mp4')?'mp4':'webm'};
-}
-
-/* comprimir */
-$('go').onclick=async()=>{
-  if(!file||busy)return;
-  busy=true;$('go').disabled=true;out=null;$('res3').hidden=true;
-  const p=calc();const bar=$('bar');bar.hidden=false;bar.value=0;$('status').className='msg';
-  const prog=(t,d)=>{bar.value=Math.min(1,t/d);$('status').textContent='Comprimindo... '+fmtT(t)+' de '+fmtT(d)};
-  let wake=null,legacy=false,ext='mp4';
-  try{ if(navigator.wakeLock)wake=await navigator.wakeLock.request('screen') }catch(_){}
-  try{
-    const v=document.createElement('video');v.src=URL.createObjectURL(file);v.playsInline=true;v.preload='auto';
-    await new Promise((ok,no)=>{v.onloadedmetadata=ok;v.onerror=()=>no(new Error('Arquivo ilegível neste navegador.'))});
-    let blob=null;
-    try{blob=await encodeMp4(file,v,p,prog)}catch(e){console.warn('encodeMp4',e);blob=null}
-    if(!blob){const r=await recordLegacy(file,p,prog);blob=r.blob;ext=r.ext;legacy=true}
-    out=blob;
-    outName=file.name.replace(/\.[^.]+$/,'')+'-comprimido.'+ext;
-    bar.value=1;
-    const saved=1-out.size/file.size;
-    $('mbBefore').textContent=fmtMB(file.size);$('mbAfter').textContent=fmtMB(out.size);
-    $('mbSaved').textContent=saved>0?Math.round(saved*100)+'%':'0%';
-    const ok=out.size<p.target*MB;
-    $('verdict').textContent=(ok?'O vídeo ficou abaixo de '+p.target+' MB.':'O vídeo passou de '+p.target+' MB. Diminua o tamanho máximo em uns 15% ou a resolução e comprima de novo.')+(legacy?' Este navegador não gera MP4 padrão: o vídeo pode travar ou não abrir no WhatsApp. Use o Chrome ou o Edge atualizado.':'');
-    $('verdict').className='msg '+(ok&&!legacy?'ok':'err');
-    if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=URL.createObjectURL(out);$('preview').src=previewUrl;
-    $('res3').hidden=false;$('status').textContent='Pronto! O vídeo comprimido está no Passo 3, logo abaixo, com o botão Salvar.';$('status').className='msg ok';
-    $('res3').scrollIntoView({behavior:'smooth',block:'start'});
-  }catch(e){$('status').textContent=e.message||'Não foi possível comprimir o vídeo.';$('status').className='msg err'}
-  try{wake&&wake.release()}catch(_){}
-  busy=false;$('go').disabled=false;
-};
-
-$('save').onclick=async()=>{
-  if(!out)return;
-  let d=null;try{d=await claude.use('downloads')}catch(_){}
-  if(!d){$('smsg').textContent='Salvar direto não está disponível aqui. Abra a página no navegador.';$('smsg').className='msg err';return}
-  try{await d.save({filename:outName,data:out});$('smsg').textContent='';}
-  catch(e){if(e&&e.code!=='declined'){$('smsg').textContent='Não foi possível salvar. Tente de novo.';$('smsg').className='msg err'}}
-};
 
 /* ---------- alternar vídeo / PDF ---------- */
 
@@ -962,52 +814,65 @@ $('csave').onclick=async()=>{
 };
 
 /* ============ TRANSFILES: navegação e ferramentas ============ */
-const TOOLS_BY_CAT={
-  vid:[['vid_compress','Comprimir vídeo'],['vid_cut','Cortar ou converter para MP4']],
-  aud:[['aud_conv','Extrair, cortar ou converter áudio']],
-  img:[['img_conv','Converter, comprimir e redimensionar']],
-  pdf:[['pdf_compress','Comprimir PDF'],['pdf_merge','Juntar PDFs'],['pdf_split','Dividir PDF'],['pdf_extract','Extrair páginas'],['pdf_rotate','Girar páginas']],
-  doc:[['doc_conv','Word, PowerPoint e PDF']]
+const CAT_NAMES={all:'Todas as ferramentas',doc:'Converter documentos',pdf:'Organizar e otimizar PDF',img:'Imagens',av:'Áudio e vídeo'};
+const ICONS={
+  word:'<svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 12l1.2 5 1.8-4.5 1.8 4.5 1.2-5"/></svg>',
+  slides:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
+  pdf:'<svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg>',
+  swap:'<svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>',
+  img:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg>',
+  merge:'<svg viewBox="0 0 24 24"><path d="M6 4v5a6 6 0 0 0 6 6 6 6 0 0 1 6 6M18 4v5a6 6 0 0 1-6 6 6 6 0 0 0-6 6"/></svg>',
+  split:'<svg viewBox="0 0 24 24"><path d="M12 3v18M5 8l-2 4 2 4M19 8l2 4-2 4"/></svg>',
+  extract:'<svg viewBox="0 0 24 24"><rect x="4" y="4" width="10" height="13" rx="2"/><path d="M10 20h8a2 2 0 0 0 2-2V9"/></svg>',
+  rotate:'<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2M20 4v5h-5"/></svg>',
+  compress:'<svg viewBox="0 0 24 24"><path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5"/></svg>',
+  audio:'<svg viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg>',
+  video:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/></svg>'
 };
-const HERO={
-  vid_compress:'Deixe seu vídeo mp4 ou mov com menos de 180 MB, direto no navegador. O arquivo não sai do seu computador.',
-  vid_cut:'Corte um trecho ou converta qualquer vídeo para MP4 (H.264 e AAC), o formato que abre em qualquer lugar.',
-  aud_conv:'Tire o áudio de um vídeo, corte um trecho ou converta um áudio, sem sair do navegador.',
-  img_conv:'Converta entre JPG, PNG e WebP, comprima e redimensione fotos. Você escolhe a qualidade.',
-  pdf_compress:'Reduza um PDF para até 300 MB, direto no navegador. O arquivo não sai do seu computador.',
-  pdf_merge:'Una vários PDFs em um só. As páginas são copiadas sem recompressão, então o texto e a qualidade ficam iguais.',
-  pdf_split:'Divida um PDF em vários arquivos. As páginas são copiadas sem recompressão.',
-  pdf_extract:'Extraia só as páginas que você quer em um novo PDF, sem perder qualidade.',
-  pdf_rotate:'Gire todas ou algumas páginas do PDF sem recomprimir nada.',
-  doc_conv:'Converta Word e PowerPoint em PDF e PDF em Word, direto no navegador. O arquivo não sai do seu computador.'
-};
-let cat='vid',curTool='vid_compress';
-function setCat(c){
-  cat=c;
-  Object.keys(TOOLS_BY_CAT).forEach(k=>$('tab_'+k).setAttribute('aria-pressed',String(k===c)));
-  $('toolSel').innerHTML=TOOLS_BY_CAT[c].map(([id,t])=>'<option value="'+id+'">'+t+'</option>').join('');
-  $('chips').hidden=TOOLS_BY_CAT[c].length<2;
-  $('chips').innerHTML=TOOLS_BY_CAT[c].map(([id,t])=>'<button class="chip" data-tool="'+id+'" aria-pressed="false">'+t+'</button>').join('');
-  $('chips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
-  $('heroCat').textContent={vid:'Vídeo',aud:'Áudio',img:'Imagens',pdf:'PDF',doc:'Word e PDF'}[c];
-  setTool(TOOLS_BY_CAT[c][0][0]);
+const DEFS=[
+  {id:'w2p',cat:'doc',name:'Word para PDF',desc:'Converta documentos .docx em PDF com texto selecionável.',icon:'word',kind:'conv',dir:'w2p'},
+  {id:'x2p',cat:'doc',name:'PowerPoint para PDF',desc:'Transforme apresentações .pptx em PDF, um slide por página.',icon:'slides',kind:'conv',dir:'x2p'},
+  {id:'p2w',cat:'doc',name:'PDF para Word',desc:'Extraia o texto de um PDF para um arquivo .docx editável.',icon:'swap',kind:'conv',dir:'p2w'},
+  {id:'img2pdf',cat:'doc',name:'Imagens para PDF',desc:'Junte fotos JPG, PNG ou WebP em um único PDF.',icon:'img',kind:'gen'},
+  {id:'pdf2img',cat:'doc',name:'PDF para imagens',desc:'Transforme cada página de um PDF em PNG ou JPG.',icon:'pdf',kind:'gen'},
+  {id:'pdf_merge',cat:'pdf',name:'Juntar PDFs',desc:'Una vários PDFs em um só, sem recomprimir as páginas.',icon:'merge',kind:'gen'},
+  {id:'pdf_split',cat:'pdf',name:'Dividir PDF',desc:'Separe um PDF em vários arquivos, por página ou por grupos.',icon:'split',kind:'gen'},
+  {id:'pdf_extract',cat:'pdf',name:'Extrair páginas',desc:'Escolha só as páginas que você quer em um novo PDF.',icon:'extract',kind:'gen'},
+  {id:'pdf_rotate',cat:'pdf',name:'Girar páginas',desc:'Gire todas ou algumas páginas do PDF.',icon:'rotate',kind:'gen'},
+  {id:'pdf_compress',cat:'pdf',name:'Comprimir PDF',desc:'Reduza o PDF para até 300 MB, direto no navegador.',icon:'compress',kind:'pdfc'},
+  {id:'img_conv',cat:'img',name:'Converter, comprimir e redimensionar',desc:'Troque o formato entre JPG, PNG e WebP, comprima e redimensione fotos.',icon:'img',kind:'gen'},
+  {id:'aud_conv',cat:'av',name:'Converter áudio',desc:'Extraia o áudio de um vídeo ou converta para MP3, WAV ou MP4 só de áudio.',icon:'audio',kind:'gen'},
+  {id:'vid_cut',cat:'av',name:'Converter ou cortar vídeo',desc:'Converta qualquer vídeo para MP4 (H.264) ou corte um trecho.',icon:'video',kind:'gen'}
+];
+let cat='all',curTool='';
+function setActiveNav(c){Object.keys(CAT_NAMES).forEach(k=>$('nav_'+k).setAttribute('aria-pressed',String(k===c)))}
+function showHome(c){
+  cat=c;curTool='';setActiveNav(c);
+  ['pdfPanel','convPanel','genPanel'].forEach(p=>$(p).hidden=true);
+  $('backRow').hidden=true;$('homeView').hidden=false;
+  document.querySelector('.badge').hidden=true;
+  $('heroCat').textContent='Ferramentas';
+  $('heroH').textContent=CAT_NAMES[c];
+  $('heroP').textContent=c==='all'?'Converta, junte, divida e comprima seus arquivos. Tudo acontece no seu navegador, sem enviar nada para lugar nenhum.':'Escolha a ferramenta que você quer usar.';
+  const card=d=>'<button class="tcard" type="button" data-id="'+d.id+'"><span class="ic">'+ICONS[d.icon]+'</span><b>'+d.name+'</b><span>'+d.desc+'</span></button>';
+  const groups=c==='all'?['doc','pdf','img','av']:[c];
+  $('homeView').innerHTML=groups.map(g=>'<section class="sec">'+(c==='all'?'<h3>'+CAT_NAMES[g]+'</h3>':'')+'<div class="grid">'+DEFS.filter(d=>d.cat===g).map(card).join('')+'</div></section>').join('');
+  $('homeView').querySelectorAll('.tcard').forEach(b=>b.onclick=()=>openTool(b.dataset.id));
+  window.scrollTo({top:0});
 }
-function setTool(id){
-  curTool=id;$('toolSel').value=id;
-  const legacy={vid_compress:'vidPanel',pdf_compress:'pdfPanel',doc_conv:'convPanel'};
-  ['vidPanel','pdfPanel','convPanel','genPanel'].forEach(p=>$(p).hidden=true);
-  $(legacy[id]||'genPanel').hidden=false;
-  $('heroP').textContent=HERO[id];
-  $('heroH').textContent=(TOOLS_BY_CAT[cat].find(x=>x[0]===id)||[0,''])[1];
-  $('chips').querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===id)));
-  const showBadge=id==='vid_compress'||id==='pdf_compress';
-  document.querySelector('.badge').hidden=!showBadge;
-  if(id==='vid_compress')$('badgeN').textContent=+$('target').value||180;
-  if(id==='pdf_compress')$('badgeN').textContent=+$('ptarget').value||300;
-  if(!legacy[id])renderTool(id);
+function openTool(id){
+  const d=DEFS.find(x=>x.id===id);cat=d.cat;setActiveNav(d.cat);
+  $('homeView').hidden=true;$('backRow').hidden=false;
+  ['pdfPanel','convPanel','genPanel'].forEach(p=>$(p).hidden=true);
+  $('heroCat').textContent=CAT_NAMES[d.cat];$('heroH').textContent=d.name;$('heroP').textContent=d.desc;
+  document.querySelector('.badge').hidden=d.kind!=='pdfc';
+  if(d.kind==='pdfc'){curTool='pdf_compress';$('pdfPanel').hidden=false;$('badgeN').textContent=+$('ptarget').value||300}
+  else if(d.kind==='conv'){curTool='doc_conv';$('convPanel').hidden=false;$('cdir').value=d.dir;$('cdir').parentElement.hidden=true;$('cdir').onchange()}
+  else{curTool=d.id;$('genPanel').hidden=false;renderTool(d.id)}
+  window.scrollTo({top:0});
 }
-Object.keys(TOOLS_BY_CAT).forEach(k=>$('tab_'+k).onclick=()=>setCat(k));
-$('toolSel').onchange=()=>setTool($('toolSel').value);
+Object.keys(CAT_NAMES).forEach(k=>$('nav_'+k).onclick=()=>showHome(k));
+$('backBtn').onclick=()=>showHome(cat);
 
 /* ---------- utilidades ---------- */
 function parseTime(str,def){
@@ -1053,21 +918,43 @@ const TOOLS={
       if(!blob)throw new Error('Este navegador não gera MP4 com H.264 e AAC. Use o Chrome ou o Edge atualizado.');
       return {blob,name:baseName(f)+(s>0||e<v.duration?'-corte':'-convertido')+'.mp4'};
     }},
-  aud_conv:{title:'Extrair, cortar ou converter áudio',hint:'áudio ou vídeo: mp3, wav, m4a, mp4, mov, webm',accept:'audio/*,video/*,.mp3,.wav,.m4a,.mp4,.mov,.webm,.ogg',multiple:false,
-    opts:[TXT('start','Início (opcional)','0:00',''),TXT('end','Fim (opcional)','1:30',''),SEL('br','Qualidade',[['64000','Voz (64 kbps)'],['128000','Boa (128 kbps)'],['192000','Alta (192 kbps)']],'128000')],
-    note:'O áudio sai em um arquivo MP4 só de áudio (AAC), que abre no celular, no WhatsApp e no computador. A conversão é rápida e não depende do tempo do áudio.',
+  aud_conv:{title:'Converter áudio',hint:'áudio ou vídeo: mp3, wav, m4a, mp4, mov, webm',accept:'audio/*,video/*,.mp3,.wav,.m4a,.mp4,.mov,.webm,.ogg',multiple:false,
+    opts:[SEL('fmt','Formato de saída',[['mp3','MP3 (dentro de um ZIP)'],['wav','WAV sem perdas (dentro de um ZIP)'],['m4a','MP4 só de áudio (AAC)']],'mp3'),
+      SEL('br','Qualidade',[['64','Voz (64 kbps)'],['128','Boa (128 kbps)'],['192','Alta (192 kbps)'],['256','Máxima (256 kbps)']],'128'),
+      TXT('start','Início (opcional)','0:00',''),TXT('end','Fim (opcional)','1:30','')],
+    note:'MP3 e WAV saem dentro de um ZIP, porque o salvamento do Claude não aceita esses formatos direto. A qualidade vale para MP3 e MP4. WAV mantém o som sem perdas, mas o arquivo é grande.',
     async run(files,o,ui){
-      if(!(window.AudioEncoder&&window.AudioData&&window.Mp4Muxer))throw new Error('Este navegador não gera áudio MP4. Use o Chrome ou o Edge atualizado.');
       const f=files[0],SR=48000;ui.status('Lendo o áudio...');
       let buf;try{const ac=new AudioContext({sampleRate:SR});buf=await ac.decodeAudioData(await f.arrayBuffer());ac.close()}catch(_){throw new Error('Não foi possível ler o áudio deste arquivo.')}
       const s=parseTime(o.start,0),e=Math.min(parseTime(o.end,buf.duration),buf.duration);
       if(s>=buf.duration||e<=s)throw new Error('O trecho é inválido. O áudio tem '+fmtT(buf.duration)+'.');
       const ch=Math.min(2,buf.numberOfChannels),pcm=[];for(let c=0;c<ch;c++)pcm.push(buf.getChannelData(c));
-      const C=CODECS();let codec=C.a,mc=C.am;const br=+o.br;
-      if(!(await AudioEncoder.isConfigSupported({codec,sampleRate:SR,numberOfChannels:ch,bitrate:br})).supported)throw new Error('Este navegador não tem o codificador de áudio AAC. Use o Chrome ou o Edge atualizado.');
+      const s0=Math.floor(s*SR),s1=Math.floor(e*SR),kbps=+o.br;
+      const toI16=(arr,a,b)=>{const out=new Int16Array(b-a);for(let i=a;i<b;i++){const v=Math.max(-1,Math.min(1,arr[i]));out[i-a]=v<0?v*0x8000:v*0x7FFF}return out};
+      if(o.fmt==='wav'){
+        const n=s1-s0,bytes=new ArrayBuffer(44+n*ch*2),dv=new DataView(bytes);
+        const wr=(p,t)=>{for(let i=0;i<t.length;i++)dv.setUint8(p+i,t.charCodeAt(i))};
+        wr(0,'RIFF');dv.setUint32(4,36+n*ch*2,true);wr(8,'WAVE');wr(12,'fmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,ch,true);dv.setUint32(24,SR,true);dv.setUint32(28,SR*ch*2,true);dv.setUint16(32,ch*2,true);dv.setUint16(34,16,true);wr(36,'data');dv.setUint32(40,n*ch*2,true);
+        let p=44;for(let i=s0;i<s1;i++){for(let c=0;c<ch;c++){const v=Math.max(-1,Math.min(1,pcm[c][i]));dv.setInt16(p,v<0?v*0x8000:v*0x7FFF,true);p+=2}if(i%200000===0)ui.prog((i-s0)/n,'Gerando WAV...')}
+        return {blob:await zipOf([{name:baseName(f)+'.wav',blob:new Blob([bytes],{type:'audio/wav'})}]),name:baseName(f)+'-wav.zip'};
+      }
+      if(o.fmt==='mp3'){
+        if(!window.lamejs||!lamejs.Mp3Encoder)throw new Error('O codificador de MP3 não carregou. Recarregue a página.');
+        const enc=new lamejs.Mp3Encoder(ch,SR,kbps),parts=[],BL=1152*8;
+        for(let i=s0;i<s1;i+=BL){
+          const b=Math.min(s1,i+BL),L=toI16(pcm[0],i,b),R=ch>1?toI16(pcm[1],i,b):undefined;
+          const d=ch>1?enc.encodeBuffer(L,R):enc.encodeBuffer(L);if(d.length)parts.push(d);
+          if(((i-s0)/BL|0)%40===0){ui.prog((i-s0)/(s1-s0),'Gerando MP3...');await new Promise(r=>setTimeout(r))}
+        }
+        const end=enc.flush();if(end.length)parts.push(end);
+        return {blob:await zipOf([{name:baseName(f)+'.mp3',blob:new Blob(parts,{type:'audio/mpeg'})}]),name:baseName(f)+'-mp3.zip'};
+      }
+      if(!(window.AudioEncoder&&window.AudioData&&window.Mp4Muxer))throw new Error('Este navegador não gera áudio MP4. Use o Chrome ou o Edge atualizado.');
+      const C=CODECS();let codec=C.a,mc=C.am;const br=kbps*1000;
+      if(!(await AudioEncoder.isConfigSupported({codec,sampleRate:SR,numberOfChannels:ch,bitrate:br})).supported)throw new Error('Este navegador não tem o codificador de áudio AAC. Use o Chrome ou o Edge atualizado, ou escolha MP3.');
       const target=new Mp4Muxer.ArrayBufferTarget(),muxer=new Mp4Muxer.Muxer({target,audio:{codec:mc,numberOfChannels:ch,sampleRate:SR},fastStart:'in-memory',firstTimestampBehavior:'offset'});
       let err=null;const enc=new AudioEncoder({output:(c,m)=>muxer.addAudioChunk(c,m),error:x=>{err=x}});enc.configure({codec,sampleRate:SR,numberOfChannels:ch,bitrate:br});
-      const s0=Math.floor(s*SR),s1=Math.floor(e*SR);let pos=s0;
+      let pos=s0;
       while(pos<s1){
         const n=Math.min(8192,s1-pos),data=new Float32Array(n*ch);
         for(let c=0;c<ch;c++)data.set(pcm[c].subarray(pos,pos+n),c*n);
@@ -1076,6 +963,47 @@ const TOOLS={
       }
       await enc.flush();if(err)throw err;muxer.finalize();
       return {blob:new Blob([target.buffer],{type:'video/mp4'}),name:baseName(f)+'-audio.mp4'};
+    }},
+  img2pdf:{title:'Imagens para PDF',hint:'jpg, png, webp (várias, na ordem da lista)',accept:'image/*,.jpg,.jpeg,.png,.webp',multiple:true,
+    opts:[SEL('size','Tamanho da página',[['fit','Do tamanho da imagem'],['a4','A4 (imagem ajustada)']],'fit')],
+    note:'Cada imagem vira uma página, na ordem da lista. JPG entra no PDF sem recompressão. Os dados da câmera (EXIF) não são mantidos.',
+    async run(files,o,ui){
+      if(!window.PDFLib)throw new Error('As ferramentas de PDF não carregaram. Recarregue a página.');
+      const pdf=await PDFLib.PDFDocument.create();
+      for(let i=0;i<files.length;i++){
+        const f=files[i];ui.prog(i/files.length,'Adicionando '+(i+1)+' de '+files.length+'...');
+        let img;
+        try{
+          const bytes=new Uint8Array(await f.arrayBuffer());
+          if(/jpe?g/i.test(f.type)||/\.jpe?g$/i.test(f.name))img=await pdf.embedJpg(bytes);
+          else if(/png/i.test(f.type)||/\.png$/i.test(f.name))img=await pdf.embedPng(bytes);
+          else{const bmp=await createImageBitmap(f),cv=document.createElement('canvas');cv.width=bmp.width;cv.height=bmp.height;cv.getContext('2d').drawImage(bmp,0,0);
+            img=await pdf.embedPng(new Uint8Array(await (await new Promise(r=>cv.toBlob(r,'image/png'))).arrayBuffer()))}
+        }catch(_){throw new Error('Não foi possível usar a imagem "'+f.name+'". Use JPG, PNG ou WebP.')}
+        let pw=img.width*0.75,ph=img.height*0.75,dw=pw,dh=ph,dx=0,dy=0;
+        if(o.size==='a4'){pw=595.28;ph=841.89;const m=28,k=Math.min((pw-2*m)/img.width,(ph-2*m)/img.height);dw=img.width*k;dh=img.height*k;dx=(pw-dw)/2;dy=(ph-dh)/2}
+        pdf.addPage([pw,ph]).drawImage(img,{x:dx,y:dy,width:dw,height:dh});
+      }
+      return {blob:new Blob([await pdf.save()],{type:'application/pdf'}),name:files.length===1?baseName(files[0])+'.pdf':'imagens.pdf'};
+    }},
+  pdf2img:{title:'PDF para imagens',hint:'um PDF',accept:'application/pdf,.pdf',multiple:false,
+    opts:[SEL('fmt','Formato',[['png','PNG (sem perdas)'],['jpg','JPG (menor)']],'png'),SEL('scale','Qualidade',[['1.5','Boa (cerca de 108 dpi)'],['2','Alta (cerca de 144 dpi)'],['3','Muito alta (cerca de 216 dpi)']],'2')],
+    note:'Cada página vira uma imagem, e o resultado vem em um ZIP. PDFs com muitas páginas e qualidade muito alta usam bastante memória.',
+    async run(files,o,ui){
+      if(!window.pdfjsLib)throw new Error('As ferramentas de PDF não carregaram. Recarregue a página.');
+      const f=files[0];let doc;
+      try{doc=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise}catch(e){throw new Error(e&&e.name==='PasswordException'?'Este PDF tem senha. Remova a senha e tente de novo.':'Não foi possível abrir este PDF.')}
+      const out=[],pad=String(doc.numPages).length,mime=o.fmt==='jpg'?'image/jpeg':'image/png';
+      for(let i=1;i<=doc.numPages;i++){
+        ui.prog((i-1)/doc.numPages,'Página '+i+' de '+doc.numPages+'...');
+        const pg=await doc.getPage(i),base=pg.getViewport({scale:1}),sc=Math.min(+o.scale,6000/Math.max(base.width,base.height)),vp=pg.getViewport({scale:sc});
+        const cv=document.createElement('canvas');cv.width=Math.ceil(vp.width);cv.height=Math.ceil(vp.height);const ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);
+        await pg.render({canvasContext:ctx,viewport:vp}).promise;
+        const blob=await new Promise(r=>cv.toBlob(r,mime,0.92));out.push({name:baseName(f)+'-pagina-'+String(i).padStart(pad,'0')+'.'+(o.fmt==='jpg'?'jpg':'png'),blob});
+        cv.width=cv.height=0;pg.cleanup();
+      }
+      doc.destroy();
+      return {blob:await zipOf(out),name:baseName(f)+'-imagens.zip'};
     }},
   img_conv:{title:'Converter, comprimir e redimensionar imagens',hint:'jpg, png, webp (vários de uma vez)',accept:'image/*,.jpg,.jpeg,.png,.webp',multiple:true,
     opts:[SEL('fmt','Formato',[['keep','Manter o formato'],['jpg','JPG'],['png','PNG (sem perdas)'],['webp','WebP']],'keep'),
@@ -1150,7 +1078,7 @@ function renderTool(id){
     ?'<label class="sel" for="go_'+o.id+'">'+o.label+'<select id="go_'+o.id+'">'+o.opts.map(([v,t])=>'<option value="'+v+'"'+(o.def===v?' selected':'')+'>'+t+'</option>').join('')+'</select></label>'
     :'<label class="sel" for="go_'+o.id+'">'+o.label+'<input id="go_'+o.id+'" type="'+o.type+'" placeholder="'+(o.ph||'')+'" value="'+(o.def==null?'':o.def)+'" '+(o.attrs||'')+'></label>').join('');
   $('gnote').textContent=T.note||'';$('gnote').hidden=!T.note;
-  $('ggo').textContent={vid_cut:'Processar vídeo',aud_conv:'Gerar áudio',img_conv:'Converter imagens',pdf_merge:'Juntar PDFs',pdf_split:'Dividir PDF',pdf_extract:'Extrair páginas',pdf_rotate:'Girar páginas'}[id]||'Executar';
+  $('ggo').textContent={img2pdf:'Criar PDF',pdf2img:'Converter para imagens',vid_cut:'Processar vídeo',aud_conv:'Converter áudio',img_conv:'Converter imagens',pdf_merge:'Juntar PDFs',pdf_split:'Dividir PDF',pdf_extract:'Extrair páginas',pdf_rotate:'Girar páginas'}[id]||'Executar';
   drawList();$('gerr').textContent='';$('gstatus').textContent='';$('gres').hidden=true;$('gsave').hidden=true;$('gbar').hidden=true;$('gwarn').textContent='';
 }
 function drawList(){
@@ -1182,7 +1110,7 @@ $('ggo').onclick=async()=>{
   let wake=null;try{if(navigator.wakeLock)wake=await navigator.wakeLock.request('screen')}catch(_){}
   try{
     if(!window.PDFLib&&/^pdf_/.test(curTool))throw new Error('As ferramentas de PDF não carregaram. Recarregue a página.');
-    if(/^pdf_|^img_conv$/.test(curTool)&&/^pdf_/.test(curTool)&&gFiles.some(f=>!(/\.pdf$/i.test(f.name)||f.type==='application/pdf')))throw new Error('Use apenas arquivos PDF.');
+    if(/^pdf_|^pdf2img$/.test(curTool)&&gFiles.some(f=>!(/\.pdf$/i.test(f.name)||f.type==='application/pdf')))throw new Error('Use apenas arquivos PDF.');
     const r=await T.run(gFiles,optVal(),ui);
     gOut=r.blob;gName=r.name;bar.value=1;
     $('gBefore').textContent=fmtMB(gFiles.reduce((a,f)=>a+f.size,0));$('gAfter').textContent=fmtMB(gOut.size);
@@ -1200,5 +1128,5 @@ $('gsave').onclick=async()=>{
   try{await d.save({filename:gName,data:gOut});$('gsmsg').textContent=''}
   catch(e){if(e&&e.code!=='declined'){$('gsmsg').textContent='Não foi possível salvar. Tente de novo.';$('gsmsg').className='msg err'}}
 };
-setCat('vid');
+showHome('all');
 </script>

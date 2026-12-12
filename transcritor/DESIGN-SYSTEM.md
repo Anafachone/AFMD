@@ -95,3 +95,14 @@ Qualidade e legitimidade: juntar, dividir, extrair e girar PDF copiam as página
 ## PowerPoint para PDF
 
 Na aba "Word, PowerPoint e PDF", a opção PowerPoint (.pptx) para PDF converte cada slide em uma página com texto selecionável, imagens PNG/JPG, formas simples, cores e fundo liso. Não reproduz fontes, tabelas, gráficos, SmartArt, degradês, animações nem efeitos. Para fidelidade total, o caminho é exportar para PDF no próprio PowerPoint.
+
+## Página inicial de ferramentas (estilo iLovePDF)
+
+A compressão de vídeo foi removida. O sistema abre numa grade de cartões de ferramentas, agrupados em Converter documentos, Organizar e otimizar PDF, Imagens e Áudio e vídeo. A barra lateral filtra por categoria, e cada cartão abre a ferramenta com o botão "Todas as ferramentas" para voltar.
+
+| Categoria | Ferramentas |
+|-----------|-------------|
+| Converter documentos | Word para PDF, PowerPoint para PDF, PDF para Word, Imagens para PDF, PDF para imagens |
+| Organizar e otimizar PDF | Juntar, dividir, extrair páginas, girar, comprimir (até 300 MB) |
+| Imagens | Converter, comprimir e redimensionar |
+| Áudio e vídeo | Converter áudio (MP3 e WAV em ZIP, ou MP4 só de áudio), converter ou cortar vídeo para MP4 |
