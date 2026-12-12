@@ -82,6 +82,17 @@ main{min-width:0;padding:44px 44px 90px;padding-right:max(44px,env(safe-area-ins
 .oact{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
 .oact button{min-height:34px;min-width:34px;padding:2px 8px;font-size:15px;line-height:1;border-radius:8px}
 .oact button.cutb[aria-pressed="true"]{background:var(--gold);border-color:var(--gold-ink);color:#fff}
+/* ampliar página */
+.olight{position:fixed;inset:0;z-index:50;background:rgba(22,38,62,.86);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.olbar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:12px 16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));color:#fff}
+.olt{font:400 17px var(--font-serif)}
+.olbtns{display:flex;flex-wrap:wrap;gap:6px}
+.olbtns button{min-height:40px;min-width:40px;padding:4px 12px;font-size:16px;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.35);color:#fff}
+.olbtns button:hover{background:rgba(255,255,255,.22)}
+.olbtns button.primary{background:#fff;color:var(--accent);border-color:#fff;font-size:14px}
+.olbody{flex:1;overflow:auto;display:grid;place-items:start center;padding:8px 16px 24px}
+.olbody canvas{background:#fff;box-shadow:0 12px 40px rgba(0,0,0,.4);border-radius:4px;max-width:none}
+.othumb{cursor:zoom-in}
 /* ferramentas da categoria */
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{border:1px solid var(--field);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 16px;min-height:40px;font-size:13.5px;font-weight:600;cursor:pointer}
@@ -343,6 +354,20 @@ video{width:100%;max-height:340px;border-radius:14px;background:#000;border:1px 
     </section>
   </div>
 </main>
+</div>
+<div class="olight" id="olight" role="dialog" aria-modal="true" aria-label="Ampliar página" hidden>
+  <div class="olbar">
+    <span class="olt" id="oltitle">Página</span>
+    <div class="olbtns">
+      <button type="button" id="olPrev" aria-label="Página anterior">◀</button>
+      <button type="button" id="olNext" aria-label="Próxima página">▶</button>
+      <button type="button" id="olOut" aria-label="Diminuir">−</button>
+      <button type="button" id="olIn" aria-label="Aumentar">＋</button>
+      <button type="button" id="olRot" aria-label="Girar">↻</button>
+      <button type="button" id="olClose" class="primary">Fechar</button>
+    </div>
+  </div>
+  <div class="olbody" id="olbody"><canvas id="olcanvas"></canvas></div>
 </div>
 
 <script>
@@ -1166,9 +1191,9 @@ $('gsave').onclick=async()=>{
 const OCOL=['#5a70c2','#b49a68','#2d7a57','#a8383f','#7d5fb0','#2f8aa0'];
 const O={mode:'merge',files:[],pages:[],uid:0,obs:null,drag:-1,busy:false,out:null,name:''};
 const OMODES={
-  merge:{title:'Juntar PDFs',hint:'escolha 2 ou mais PDFs',go:'Juntar e criar PDF',help:'Arraste as páginas para mudar a ordem, ou use as setas. Use o ✕ para tirar uma página.'},
-  organize:{title:'Organizar páginas',hint:'escolha um PDF',go:'Criar PDF organizado',help:'Arraste as páginas para mudar a ordem, ou use as setas. Gire com ↻ e apague com ✕.'},
-  split:{title:'Dividir PDF',hint:'escolha um PDF',go:'Dividir e criar ZIP',help:'Clique na tesoura ✂ de uma página para cortar depois dela. Cada trecho vira um arquivo no ZIP.'}
+  merge:{title:'Juntar PDFs',hint:'escolha 2 ou mais PDFs',go:'Juntar e criar PDF',help:'Arraste as páginas para mudar a ordem, ou use as setas. Clique na página (ou em ⤢) para ampliar e conferir. Use o ✕ para tirar uma página.'},
+  organize:{title:'Organizar páginas',hint:'escolha um PDF',go:'Criar PDF organizado',help:'Arraste as páginas para mudar a ordem, ou use as setas. Clique na página (ou em ⤢) para ampliar. Gire com ↻ e apague com ✕.'},
+  split:{title:'Dividir PDF',hint:'escolha um PDF',go:'Dividir e criar ZIP',help:'Clique na tesoura ✂ de uma página para cortar depois dela. Clique na página (ou em ⤢) para ampliar e conferir. Cada trecho vira um arquivo no ZIP.'}
 };
 function orgInit(mode){
   O.mode=mode;O.files.forEach(f=>f.doc&&f.doc.destroy&&f.doc.destroy());O.files=[];O.pages=[];O.out=null;
@@ -1228,8 +1253,9 @@ function orgRender(){
     const tag=document.createElement('div');tag.className='otag';tag.style.setProperty('--tagc',O.files[p.f].color);tag.textContent=O.files[p.f].file.name+' · pág. '+p.n;
     const act=document.createElement('div');act.className='oact';
     const mk=(txt,title,fn,cls)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.title=title;b.setAttribute('aria-label',title);if(cls)b.className=cls;b.onclick=e=>{e.stopPropagation();fn()};return b};
+    th.onclick=()=>lightOpen(i);
     act.append(mk('◀','Mover para antes',()=>orgMove(i,i-1)),mk('▶','Mover para depois',()=>orgMove(i,i+1)),
-      mk('↻','Girar',()=>{p.rot=(p.rot+90)%360;applyRot(th,p)}),mk('✕','Apagar página',()=>{O.pages.splice(i,1);O.out=null;orgRender()}));
+      mk('↻','Girar',()=>{p.rot=(p.rot+90)%360;applyRot(th,p)}),mk('⤢','Ampliar para conferir',()=>lightOpen(i)),mk('✕','Apagar página',()=>{O.pages.splice(i,1);O.out=null;orgRender()}));
     if(O.mode==='split'){const c=mk('✂','Cortar depois desta página',()=>{p.cut=!p.cut;orgRender()},'cutb');c.setAttribute('aria-pressed',String(!!p.cut));act.append(c)}
     t.append(th,tag,act);
     t.addEventListener('dragstart',e=>{O.drag=i;t.classList.add('dragging');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',String(i))}catch(_){}});
@@ -1307,6 +1333,29 @@ $('osave').onclick=async()=>{
   try{await d.save({filename:O.name,data:O.out});$('osmsg').textContent=''}
   catch(e){if(e&&e.code!=='declined'){$('osmsg').textContent='Não foi possível salvar. Tente de novo.';$('osmsg').className='msg err'}}
 };
+
+
+/* ---------- ampliar página para conferir ---------- */
+const L={i:0,zoom:1,token:0};
+async function lightRender(){
+  const p=O.pages[L.i];if(!p)return;const f=O.files[p.f];if(!f)return;
+  const my=++L.token;$('oltitle').textContent='Página '+(L.i+1)+' de '+O.pages.length+' · '+f.file.name+' (pág. '+p.n+')';
+  const pg=await f.doc.getPage(p.n);if(my!==L.token)return;
+  const rot=((pg.rotate||0)+p.rot)%360,v0=pg.getViewport({scale:1,rotation:rot});
+  const fit=Math.min(window.innerWidth-48,1000)/v0.width,sc=fit*L.zoom,dpr=Math.min(window.devicePixelRatio||1,2);
+  const vp=pg.getViewport({scale:sc*dpr,rotation:rot}),cv=$('olcanvas');
+  cv.width=Math.ceil(vp.width);cv.height=Math.ceil(vp.height);cv.style.width=Math.ceil(vp.width/dpr)+'px';cv.style.height=Math.ceil(vp.height/dpr)+'px';
+  const ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);
+  await pg.render({canvasContext:ctx,viewport:vp}).promise;pg.cleanup();
+}
+function lightOpen(i){L.i=i;L.zoom=1;$('olight').hidden=false;document.body.style.overflow='hidden';$('olbody').scrollTo(0,0);lightRender();$('olClose').focus()}
+function lightClose(){$('olight').hidden=true;document.body.style.overflow='';L.token++}
+function lightGo(d){const n=L.i+d;if(n<0||n>=O.pages.length)return;L.i=n;$('olbody').scrollTo(0,0);lightRender()}
+$('olClose').onclick=lightClose;$('olPrev').onclick=()=>lightGo(-1);$('olNext').onclick=()=>lightGo(1);
+$('olIn').onclick=()=>{L.zoom=Math.min(4,L.zoom*1.25);lightRender()};$('olOut').onclick=()=>{L.zoom=Math.max(.5,L.zoom/1.25);lightRender()};
+$('olRot').onclick=()=>{const p=O.pages[L.i];if(!p)return;p.rot=(p.rot+90)%360;O.out=null;lightRender();const t=document.querySelector('.otile[data-uid="'+p.uid+'"] .othumb');if(t)applyRot(t,p)};
+$('olight').addEventListener('click',e=>{if(e.target===$('olight')||e.target===$('olbody'))lightClose()});
+document.addEventListener('keydown',e=>{if($('olight').hidden)return;if(e.key==='Escape')lightClose();else if(e.key==='ArrowLeft')lightGo(-1);else if(e.key==='ArrowRight')lightGo(1)});
 
 showHome('all');
 </script>

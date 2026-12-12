@@ -110,3 +110,7 @@ A compressão de vídeo foi removida. O sistema abre numa grade de cartões de f
 ## Organizador visual de páginas
 
 Juntar, Dividir e Organizar páginas usam o mesmo organizador: miniaturas de todas as páginas em grade, cada uma com o número, o nome do arquivo (com cor por arquivo) e botões para mover (◀ ▶), girar (↻) e apagar (✕). Também dá para arrastar uma página para a posição desejada no computador. Em Dividir há a tesoura ✂ em cada página para marcar onde cortar, com atalhos "Cortar a cada página" e "A cada N páginas". O resultado sai em um PDF, ou em um ZIP com os trechos. As páginas são copiadas sem recompressão. A ferramenta "Girar páginas" foi incorporada ao organizador.
+
+## Ampliar página
+
+No organizador, clicar na miniatura (ou no botão ⤢) abre a página ampliada, em tela cheia sobre um fundo azul-marinho translúcido, para conferir letras pequenas. Há setas para trocar de página, − e ＋ para zoom, ↻ para girar e Fechar (também Esc e clique fora). No teclado, as setas ← e → trocam de página.
