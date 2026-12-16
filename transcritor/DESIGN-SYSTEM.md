@@ -114,3 +114,9 @@ Juntar, Dividir e Organizar páginas usam o mesmo organizador: miniaturas de tod
 ## Ampliar página
 
 No organizador, clicar na miniatura (ou no botão ⤢) abre a página ampliada, em tela cheia sobre um fundo azul-marinho translúcido, para conferir letras pequenas. Há setas para trocar de página, − e ＋ para zoom, ↻ para girar e Fechar (também Esc e clique fora). No teclado, as setas ← e → trocam de página.
+
+## Conversão completa de tabelas e imagens
+
+- **Word para PDF:** tabelas viram tabelas de verdade no PDF (bordas, cabeçalho, células mescladas por coluna e por linha, quebra de linha dentro da célula, quebra de página entre linhas) e as imagens do Word entram no lugar certo.
+- **PowerPoint para PDF:** tabelas dos slides são desenhadas com cores de cabeçalho, linhas alternadas e células mescladas. Gráficos e SmartArt aparecem como quadro cinza com o aviso.
+- **PDF para Word:** dois modos. "Editável" extrai o texto e detecta tabelas pelo alinhamento das colunas. "Fiel à página" coloca cada página como imagem dentro do Word, com tudo igual ao PDF, mas sem texto editável.
