@@ -7,6 +7,8 @@
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docx-preview@0.3.3/dist/docx-preview.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <style>
 /* Layout: barra lateral azul-marinho com ouro (identidade AFMD) e área de trabalho em creme; lavanda azulada só para destaques. Libre Baskerville nos títulos, Montserrat no texto. */
 :root{
@@ -263,10 +265,7 @@ video{width:100%;max-height:340px;border-radius:14px;background:#000;border:1px 
         </select>
       </label>
       <label class="sel" for="cmode" id="cmodeWrap" hidden>Modo da conversão
-        <select id="cmode">
-          <option value="edit" selected>Editável (texto e tabelas)</option>
-          <option value="img">Fiel à página (cada página como imagem)</option>
-        </select>
+        <select id="cmode"></select>
       </label>
       <div class="drop" id="cdrop" tabindex="0" role="button" aria-label="Escolher arquivo para converter">
         <strong>Solte o arquivo aqui ou clique para escolher</strong>
@@ -555,7 +554,7 @@ function convNote(){
   const d=$('cdir').value;
   $('cfile').accept=d==='w2p'?'.docx':d==='x2p'?'.pptx':'.pdf,application/pdf';
   $('cdropHint').textContent=d==='w2p'?'docx (Word)':d==='x2p'?'pptx (PowerPoint)':'pdf';
-  $('cnote').innerHTML=d==='w2p'?'Entram texto, títulos, listas, negrito, itálico, tabelas (com bordas e células mescladas) e imagens. Fontes especiais, cabeçalhos, rodapés, colunas e caixas de texto não são reproduzidos fielmente, e as fontes viram Helvetica. Para uma cópia idêntica, use Salvar como PDF no próprio Word.':
+  $('cnote').innerHTML=d==='w2p'?'Modo Fiel: o documento é desenhado como no Word, com espaçamentos, margens, tabelas, imagens, cabeçalhos e rodapés. Cada página vira uma imagem no PDF, com o texto invisível por cima para buscar e copiar. As fontes vêm do seu computador: se o documento usa uma fonte que você não tem, ela é trocada por outra parecida. Modo Texto selecionável: o PDF fica com texto de verdade, mas o layout é aproximado (fonte Helvetica, sem margens e espaçamentos exatos).':
     d==='x2p'?'Cada slide vira uma página, com texto, imagens, formas, tabelas, cores e fundo liso. Gráficos e SmartArt aparecem como um quadro cinza. Degradês, animações e efeitos não são reproduzidos, e as fontes viram Helvetica. Para fidelidade total, use Arquivo, Exportar, PDF no próprio PowerPoint. Arquivos .ppt antigos não são aceitos.':
     'Modo Editável: extrai o texto em parágrafos e detecta tabelas pelo alinhamento das colunas (tabelas sem linhas ou muito irregulares podem sair como texto, e um texto colado logo abaixo de uma tabela pode ser puxado para dentro dela). Imagens e a posição exata não passam. Modo Fiel à página: cada página vira uma imagem dentro do Word, com tudo igual ao PDF, mas sem texto editável. PDF escaneado só funciona no modo Fiel.';
 }
@@ -723,6 +722,55 @@ async function docxToPdf(file){
   pdf.setProducer('AFMD');pdf.setCreator('AFMD');
   const notes=[];if(stats.skippedImages)notes.push(stats.skippedImages+' imagem(ns) em formato não suportado');
   return {blob:new Blob([await pdf.save()],{type:'application/pdf'}),notes,stats};
+}
+
+/* Word para PDF fiel: o documento é desenhado como no Word (espaçamentos, tabelas, imagens, cabeçalhos) e cada página vira uma página do PDF */
+async function docxToPdfFaithful(file,ui){
+  if(!window.docx||!window.html2canvas||!window.PDFLib)throw new Error('As ferramentas de conversão não carregaram. Recarregue a página.');
+  const host=document.createElement('div');
+  host.style.cssText='position:absolute;left:0;top:0;opacity:0;pointer-events:none;z-index:-1;width:1200px';
+  const styles=document.createElement('div');host.append(styles);const body=document.createElement('div');host.append(body);document.body.append(host);
+  try{
+    ui.prog(0,'Lendo o documento...');
+    try{await docx.renderAsync(await file.arrayBuffer(),body,styles,{className:'docx',inWrapper:true,breakPages:true,ignoreLastRenderedPageBreak:false,renderHeaders:true,renderFooters:true,renderFootnotes:true,renderEndnotes:true,useBase64URL:true,experimental:true})}
+    catch(e){throw new Error('Não foi possível ler este arquivo. Ele precisa ser um .docx válido.')}
+    /* marcadores de lista: a fonte Symbol não existe no navegador, então usa um • */
+    styles.querySelectorAll('style').forEach(st=>{st.textContent=st.textContent.replace(/content:\s*"[^"]*?(?:\\9)?";([^}]*?)font-family:\s*Symbol;/g,'content:"•\\9";$1font-family:inherit;').replace(/content:\s*"[^"]*?(?:\\9)?";([^}]*?)font-family:\s*(?:Wingdings|Courier New);/g,'content:"▪\\9";$1font-family:inherit;')});
+    /* remove o fundo cinza e a sombra do visualizador */
+    const wrap=body.querySelector('.docx-wrapper');if(wrap){wrap.style.background='transparent';wrap.style.padding='0'}
+    const secs=[...body.querySelectorAll('section.docx')];
+    if(!secs.length)throw new Error('O documento está vazio.');
+    secs.forEach(sec=>{sec.style.boxShadow='none';sec.style.margin='0'});
+    if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+    const imgs=[...body.querySelectorAll('img')];await Promise.all(imgs.map(im=>im.complete?1:new Promise(r=>{im.onload=im.onerror=r})));
+    const pdf=await PDFLib.PDFDocument.create(),font=await pdf.embedFont(PDFLib.StandardFonts.Helvetica);
+    for(let i=0;i<secs.length;i++){
+      ui.prog(i/secs.length,'Convertendo página '+(i+1)+' de '+secs.length+'...');
+      const sec=secs[i],r0=sec.getBoundingClientRect(),wpx=r0.width,hpx=r0.height;
+      const scale=Math.min(2.5,3200/Math.max(wpx,hpx));
+      const cv=await html2canvas(sec,{scale,backgroundColor:'#ffffff',useCORS:true,logging:false});
+      const jpg=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.92));
+      const img=await pdf.embedJpg(new Uint8Array(await jpg.arrayBuffer()));
+      const pw=wpx*0.75,ph=hpx*0.75,page=pdf.addPage([pw,ph]);page.drawImage(img,{x:0,y:0,width:pw,height:ph});
+      /* camada de texto invisível, para poder buscar e copiar o texto */
+      try{
+        const tw=document.createTreeWalker(sec,NodeFilter.SHOW_TEXT);let n,count=0;
+        while((n=tw.nextNode())&&count<6000){
+          const txt=n.textContent;if(!txt.trim())continue;
+          const re=/\S+/g;let m;
+          while((m=re.exec(txt))){
+            const rg=document.createRange();rg.setStart(n,m.index);rg.setEnd(n,m.index+m[0].length);
+            const rc=rg.getBoundingClientRect();if(!rc.width||!rc.height)continue;
+            const word=clean(m[0]);if(!word)continue;
+            const sz=Math.max(2,rc.height*0.75*0.8);
+            page.drawText(word,{x:(rc.left-r0.left)*0.75,y:ph-(rc.bottom-r0.top)*0.75+rc.height*0.75*0.2,size:sz,font,opacity:0});count++;
+          }
+        }
+      }catch(_){}
+    }
+    pdf.setProducer('TRANSFILES');pdf.setCreator('TRANSFILES');
+    return {blob:new Blob([await pdf.save()],{type:'application/pdf'}),notes:[]};
+  }finally{host.remove()}
 }
 
 async function pdfToDocx(file,mode){
@@ -1112,7 +1160,7 @@ $('cgo').onclick=async()=>{
   const d=$('cdir').value;let extra='';
   try{
     if(d==='x2p'){const r=await pptxToPdf(cFile,{prog:(f,t)=>{$('cstatus').textContent=t}});cOut=r.blob;if(r.notes.length)extra=' Não foram convertidos: '+r.notes.join(', ')+'.'}
-    else if(d==='w2p'){const r=await docxToPdf(cFile);cOut=r.blob;if(r.notes.length)extra=' Não foram convertidos: '+r.notes.join(', ')+'.'}
+    else if(d==='w2p'){const r=$('cmode').value==='txt'?await docxToPdf(cFile):await docxToPdfFaithful(cFile,{prog:(f,t)=>{$('cstatus').textContent=t}});cOut=r.blob;if(r.notes.length)extra=' Não foram convertidos: '+r.notes.join(', ')+'.'}
     else{const r=await pdfToDocx(cFile,$('cmode').value);cOut=r.blob;if(r.notes.length)extra=' '+r.notes.join('. ')+'.'}
     cName=cFile.name.replace(/\.[^.]+$/,'')+(d==='p2w'?'.docx':'.pdf');
     $('cBefore').textContent=fmtMB(cFile.size);$('cAfter').textContent=fmtMB(cOut.size);
@@ -1176,6 +1224,11 @@ function showHome(c){
   $('homeView').querySelectorAll('.tcard').forEach(b=>b.onclick=()=>openTool(b.dataset.id));
   window.scrollTo({top:0});
 }
+const CMODES={
+  w2p:[['fiel','Fiel ao Word (igual ao documento, texto só para buscar)'],['txt','Texto selecionável (aproximado)']],
+  p2w:[['edit','Editável (texto e tabelas)'],['img','Fiel à página (cada página como imagem)']]
+};
+function setCmodes(dir){const m=CMODES[dir];$('cmodeWrap').hidden=!m;if(m)$('cmode').innerHTML=m.map(([v,t])=>'<option value="'+v+'">'+t+'</option>').join('')}
 function openTool(id){
   const d=DEFS.find(x=>x.id===id);cat=d.cat;setActiveNav(d.cat);
   $('homeView').hidden=true;$('backRow').hidden=false;
@@ -1185,7 +1238,7 @@ function openTool(id){
   $('orgPanel').hidden=true;
   if(d.kind==='org'){curTool=d.id;$('orgPanel').hidden=false;orgInit(d.mode)}
   else if(d.kind==='pdfc'){curTool='pdf_compress';$('pdfPanel').hidden=false;$('badgeN').textContent=+$('ptarget').value||300}
-  else if(d.kind==='conv'){curTool='doc_conv';$('convPanel').hidden=false;$('cdir').value=d.dir;$('cdir').parentElement.hidden=true;$('cmodeWrap').hidden=d.dir!=='p2w';$('cdir').onchange()}
+  else if(d.kind==='conv'){curTool='doc_conv';$('convPanel').hidden=false;$('cdir').value=d.dir;$('cdir').parentElement.hidden=true;setCmodes(d.dir);$('cdir').onchange()}
   else{curTool=d.id;$('genPanel').hidden=false;renderTool(d.id)}
   window.scrollTo({top:0});
 }

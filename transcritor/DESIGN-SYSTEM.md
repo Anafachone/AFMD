@@ -120,3 +120,8 @@ No organizador, clicar na miniatura (ou no botão ⤢) abre a página ampliada, 
 - **Word para PDF:** tabelas viram tabelas de verdade no PDF (bordas, cabeçalho, células mescladas por coluna e por linha, quebra de linha dentro da célula, quebra de página entre linhas) e as imagens do Word entram no lugar certo.
 - **PowerPoint para PDF:** tabelas dos slides são desenhadas com cores de cabeçalho, linhas alternadas e células mescladas. Gráficos e SmartArt aparecem como quadro cinza com o aviso.
 - **PDF para Word:** dois modos. "Editável" extrai o texto e detecta tabelas pelo alinhamento das colunas. "Fiel à página" coloca cada página como imagem dentro do Word, com tudo igual ao PDF, mas sem texto editável.
+
+## Word para PDF: modos
+
+- **Fiel ao Word (padrão):** o documento é desenhado como no Word, com margens, espaçamentos, alinhamento, cores, tabelas, imagens, marcadores, cabeçalhos e rodapés. Cada página vira uma imagem no PDF, com o texto invisível por cima para buscar e copiar. As fontes vêm do computador de quem converte.
+- **Texto selecionável (aproximado):** PDF com texto de verdade, mas com layout simplificado e fonte Helvetica.
